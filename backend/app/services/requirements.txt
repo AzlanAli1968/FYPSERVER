@@ -1,0 +1,30 @@
+# ---------------- Core ----------------
+python-dotenv
+numpy
+opencv-python
+pillow
+scipy
+
+# ---------------- Deep Learning ----------------
+torch>=2.0.0
+torchvision
+onnx
+onnxruntime
+
+# ---------------- YOLOv8 ----------------
+ultralytics>=8.1.0
+
+# ---------------- Face Recognition ----------------
+insightface
+onnxruntime-gpu; platform_system != "Windows"
+onnxruntime; platform_system == "Windows"
+
+# ---------------- Web Backend ----------------
+fastapi
+uvicorn
+python-multipart
+
+# ---------------- Utilities ----------------
+tqdm
+requests
+pyyaml

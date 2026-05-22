@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+ultralytics
+opencv-python-headless
+sqlalchemy
+pyaudio
+numpy
+lap
+EOF

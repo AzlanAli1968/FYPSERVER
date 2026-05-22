@@ -1,0 +1,36 @@
+###############################################
+# Path settings                               #
+###############################################
+paths:
+  main:
+    source: publisher
+    sourceOnDemand: no
+  cam2:
+    source: publisher
+    sourceOnDemand: no
+  cam3:
+    source: publisher
+    sourceOnDemand: no
+  cam4:
+    source: publisher
+    sourceOnDemand: no
+  cam5:
+    source: publisher
+    sourceOnDemand: no
+  cam6:
+    source: publisher
+    sourceOnDemand: no
+  cam7:
+    source: publisher
+    sourceOnDemand: no
+  cam8:
+    source: publisher
+    sourceOnDemand: no
+
+  # A catch-all for any future cameras you add (e.g., /cam9)
+  all_others:
+
+# Disable API, Metrics, and Pprof to free up ports
+api: no
+metrics: no
+pprof: no

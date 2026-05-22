@@ -1,0 +1,24 @@
+paths:
+  main:
+    source: publisher
+  cam2:
+    source: publisher
+  cam3:
+    source: publisher
+  cam4:
+    source: publisher
+  cam5:
+    source: publisher
+  cam6:
+    source: publisher
+  cam7:
+    source: publisher
+  cam8:
+    source: publisher
+
+rtmp: no
+hls: no
+webrtc: no
+api: no
+metrics: no
+pprof: no

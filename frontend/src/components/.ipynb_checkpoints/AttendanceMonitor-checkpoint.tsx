@@ -4,8 +4,8 @@ import {
     ChevronDown, ChevronUp, User, Camera
 } from 'lucide-react';
 const API_URL = '';
-// At the top of AttendanceMonitor.tsx
-const POLL_INTERVAL = 2000; // Changed from 300 to 2000
+const POLL_INTERVAL = 2000;
+const VOICE_WARNING_COOLDOWN = 15000;
 
 
 
@@ -33,6 +33,7 @@ export default function AttendanceMonitor() {
     const [sessionSummary, setSessionSummary] = useState<any>(null);
     const [noiseDb, setNoiseDb] = useState(0);
     const [showNoiseAlert, setShowNoiseAlert] = useState(false);
+    const [noiseThreshold, setNoiseThreshold] = useState<number>(70);
     
     // Track which tiles are expanded
     const [expandedTiles, setExpandedTiles] = useState<Record<string, boolean>>({});
@@ -44,6 +45,9 @@ export default function AttendanceMonitor() {
 
     const studentsRef = useRef<Record<string, StudentStatus>>({});
     const timerRef = useRef<NodeJS.Timeout | null>(null);
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const lastVoiceWarningRef = useRef<number>(0);
+const voiceUnlockedRef = useRef<boolean>(false);
 
     const formatDuration = (totalSeconds: number) => {
         const rounded = Math.round(totalSeconds || 0);
@@ -68,6 +72,44 @@ export default function AttendanceMonitor() {
         if (count > 6) target = 8;
         return [...availableCameras, ...Array(target - count).fill(null)];
     };
+
+    // ================= WEBSOCKET & CANVAS OVERLAY =================
+useEffect(() => {
+    if (!classActive || isGridView) return;
+
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+
+    const ws = new WebSocket(
+        `${wsProtocol}://${window.location.host}/api/ws/detections/${selectedCamera}`
+    );
+    
+    ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        drawBoxes(data.detections);
+    };
+
+    return () => ws.close();
+}, [selectedCamera, classActive, isGridView]);
+
+const drawBoxes = (detections: any[]) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    detections.forEach(det => {
+        const [x, y, width, height] = det.box;
+        ctx.strokeStyle = '#00FF00';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, width, height);
+        
+        ctx.fillStyle = '#00FF00';
+        ctx.font = 'bold 16px Arial';
+        ctx.fillText(`${det.name} - ${det.status}`, x, y > 20 ? y - 5 : y + 20);
+    });
+};
 // ================= POLLING =================
 useEffect(() => {
     const fetchCameras = async () => {
@@ -101,38 +143,106 @@ useEffect(() => {
 
 const fetchStatus = async () => {
     if (!classActive) return;
+
     try {
         const res = await fetch('/api/status');
-        if (!res.ok) throw new Error(`API error: ${res.status}`);
-        
+
+        if (!res.ok) {
+            throw new Error(`API error: ${res.status}`);
+        }
+
         const data = await res.json();
-        console.log("DEBUG: Data from /status:", data); // Add this
-        
-        // If data.status is undefined, this line crashes and goes to CATCH
-        const list: StudentStatus[] = data.status || []; 
-        
+
+        console.log("DEBUG: Data from /status:", data);
+
+        const list: StudentStatus[] = data.status || [];
+
+        // ---------------- AUDIO NOISE UPDATE ----------------
+        if (data.noise) {
+            const currentDb = Number(data.noise.current_db || 0);
+            const backendAlert = Boolean(data.noise.is_alert);
+
+            const thresholdFromBackend =
+                data.noise.threshold_db !== undefined
+                    ? Number(data.noise.threshold_db)
+                    : noiseThreshold;
+
+            setNoiseThreshold(thresholdFromBackend);
+            setNoiseDb(currentDb);
+
+            const shouldWarn =
+                backendAlert || currentDb >= thresholdFromBackend;
+
+            if (shouldWarn) {
+                console.log(
+                    "Noise warning triggered:",
+                    currentDb,
+                    "Threshold:",
+                    thresholdFromBackend
+                );
+
+                setShowNoiseAlert(true);
+                triggerVoiceWarning();
+
+                setTimeout(() => {
+                    setShowNoiseAlert(false);
+                }, 4500);
+            }
+        }
+
+        // ---------------- STUDENT STATUS UPDATE ----------------
         list.forEach((s) => {
             studentsRef.current[s.name] = s;
         });
+
         setStudents({ ...studentsRef.current });
         setError(null);
+
     } catch (err) {
-        console.error("DEBUG: FetchStatus crashed:", err); // Add this
-        setError('Backend processing error'); // Change this message
+        console.error("DEBUG: FetchStatus crashed:", err);
+        setError('Backend processing error');
     }
 };
-
     const triggerVoiceWarning = () => {
-        const synth = window.speechSynthesis;
-        if (synth.speaking) return; 
+    if (!('speechSynthesis' in window)) {
+        console.warn("Speech synthesis is not supported in this browser.");
+        return;
+    }
 
-        const utterance = new SpeechSynthesisUtterance(
-            "Warning. The classroom noise level has exceeded the allowed limit. Please quiet down immediately."
-        );
-        utterance.pitch = 0.9; 
-        utterance.rate = 0.9;  
-        synth.speak(utterance);
+    const now = Date.now();
+
+    // Prevent warning every 2 seconds
+    if (now - lastVoiceWarningRef.current < VOICE_WARNING_COOLDOWN) {
+        return;
+    }
+
+    lastVoiceWarningRef.current = now;
+
+    const synth = window.speechSynthesis;
+
+    // Helps Chrome if speech engine is paused/stuck
+    synth.cancel();
+    synth.resume();
+
+    const utterance = new SpeechSynthesisUtterance(
+        "Warning. Classroom noise level is too high. Please quiet down."
+    );
+
+    utterance.lang = "en-US";
+    utterance.pitch = 1;
+    utterance.rate = 0.9;
+    utterance.volume = 1;
+
+    utterance.onstart = () => {
+        console.log("Voice warning started");
     };
+
+    utterance.onerror = (event) => {
+        console.error("Voice warning error:", event);
+    };
+
+    synth.speak(utterance);
+};
 
 const startClass = async () => {
     setLoading(true);
@@ -175,6 +285,13 @@ const startClass = async () => {
         setClassActive(false);
         studentsRef.current = {};
         setStudents({});
+
+        // ADD THIS TO handleStopClass:
+        const canvas = canvasRef.current;
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx?.clearRect(0, 0, canvas.width, canvas.height);
+        }
     } catch (err) {
         console.error("Error stopping class:", err);
         setError("Failed to stop session. Check backend connection.");
@@ -292,7 +409,7 @@ const startClass = async () => {
                                     <div key={idx} className="bg-black rounded-lg overflow-hidden flex items-center justify-center relative border border-gray-800">
                                         {cam ? (
                                             <>
-                                                <img src={`${API_URL}/video/${cam}`} alt={cam} className="w-full h-full object-cover" />
+              <img src={`/api/video/${cam}`} className="w-full h-full object-cover border-none pointer-events-none" alt={cam} />
                                                 <div className="absolute bottom-2 left-2 bg-black/60 text-[10px] text-white px-2 py-0.5 rounded font-bold uppercase">{cam}</div>
                                             </>
                                         ) : (
@@ -302,43 +419,90 @@ const startClass = async () => {
                                 ))}
                             </div>
                         ) : (
-                            <img src={`${API_URL}/video/${selectedCamera}`} alt={selectedCamera} className="w-full h-full object-contain" />
+                            <div className="relative w-full h-full">
+    <img 
+    src={`/api/video/${selectedCamera}`} 
+    className="w-full h-full object-cover border-none pointer-events-none" 
+    alt={selectedCamera} 
+/>
+</div>
                         )}
                     </div>                    
-                    <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
-                        {!classActive ? (
-                            <button onClick={startClass} className="w-full sm:w-auto px-10 py-4 bg-green-600 text-white rounded-2xl text-lg font-bold shadow-lg shadow-green-200 hover:bg-green-700 transition transform hover:-translate-y-1">
-                                ▶ Start Session
-                            </button>
-                        ) : (
-                            <>
-                                <button onClick={handleStopClass} className="w-full sm:w-auto px-10 py-4 bg-red-600 text-white rounded-2xl text-lg font-bold shadow-lg shadow-red-200 hover:bg-red-700 transition transform hover:-translate-y-1">
-                                    ⏹ End Session
-                                </button>
-                                
-                                <div className="flex items-center gap-4 bg-gray-50 border px-6 py-3 rounded-2xl w-full sm:w-auto">
-                                    <div className="text-center border-r pr-4">
-                                        <p className="text-[10px] uppercase text-gray-400 font-bold">Duration</p>
-                                        <p className="font-mono font-bold text-lg text-gray-700">{formatTime(secondsElapsed)}</p>
-                                    </div>
-                                    <div className="flex-1 flex flex-col">
-                                        <div className="flex justify-between items-center mb-1">
-                                            <span className="text-[10px] uppercase text-gray-400 font-bold flex items-center">
-                                                <Volume2 className="w-3 h-3 mr-1" /> Noise
-                                            </span>
-                                            <span className="text-xs font-mono font-bold text-gray-600">{noiseDb} dB</span>
-                                        </div>
-                                        <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                                            <div className={`h-full transition-all duration-300 ${noiseDb > 75 ? 'bg-red-500' : 'bg-blue-500'}`}
-                                                 style={{ width: `${Math.min((noiseDb / 100) * 100, 100)}%` }} />
-                                        </div>
-                                    </div>
-                                </div>
-                            </>
-                        )}
-                    </div>
+<div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+    {!classActive ? (
+        <button
+            onClick={startClass}
+            className="w-full sm:w-auto px-10 py-4 bg-green-600 text-white rounded-2xl text-lg font-bold shadow-lg shadow-green-200 hover:bg-green-700 transition transform hover:-translate-y-1"
+        >
+            ▶ Start Session
+        </button>
+    ) : (
+        <>
+            <button
+                onClick={handleStopClass}
+                className="w-full sm:w-auto px-10 py-4 bg-red-600 text-white rounded-2xl text-lg font-bold shadow-lg shadow-red-200 hover:bg-red-700 transition transform hover:-translate-y-1"
+            >
+                ⏹ End Session
+            </button>
+
+            <div className="flex items-center gap-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-6 py-3 rounded-2xl w-full sm:w-auto">
+                <div className="text-center border-r border-gray-200 dark:border-gray-700 pr-4">
+                    <p className="text-[10px] uppercase text-gray-400 dark:text-gray-500 font-bold">
+                        Duration
+                    </p>
+
+                    <p className="font-mono font-bold text-lg text-gray-700 dark:text-gray-200">
+                        {formatTime(secondsElapsed)}
+                    </p>
                 </div>
 
+                <div className="flex-1 flex flex-col min-w-[180px]">
+                    <div className="flex justify-between items-center mb-1">
+                        <span className="text-[10px] uppercase text-gray-400 dark:text-gray-500 font-bold flex items-center">
+                            <Volume2 className="w-3 h-3 mr-1" />
+                            Noise
+                        </span>
+
+                        <span
+                            className={`text-xs font-mono font-bold ${
+                                noiseDb >= noiseThreshold
+                                    ? 'text-red-600 dark:text-red-400'
+                                    : 'text-gray-600 dark:text-gray-300'
+                            }`}
+                        >
+                            {noiseDb} dB
+                        </span>
+                    </div>
+
+                    <div className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                        <div
+                            className={`h-full transition-all duration-300 ${
+                                noiseDb >= noiseThreshold
+                                    ? 'bg-red-500'
+                                    : 'bg-blue-500'
+                            }`}
+                            style={{
+                                width: `${Math.min(noiseDb, 100)}%`,
+                            }}
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-between mt-1">
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400 font-bold">
+                            Alert threshold
+                        </p>
+
+                        <p className="text-[10px] text-orange-600 dark:text-orange-400 font-black">
+                            {noiseThreshold} dB
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </>
+    )}
+</div>
+
+                </div>
                 {/* ---------------- AUTO-SORTING TILES (RIGHT SIDE) ---------------- */}
                 <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col max-h-[800px]">
                     <h3 className="text-xl font-black text-gray-800 mb-6 flex items-center">
@@ -399,33 +563,50 @@ const startClass = async () => {
                                                 {isExpanded ? <ChevronUp className="w-5 h-5 text-gray-400" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
                                             </div>
                                         </button>
-{/* EXPANDED DETAILED STATS */}
-                                        <div 
-                                            className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                                                isExpanded ? 'max-h-64 opacity-100' : 'max-h-0 opacity-0'
-                                            }`}
-                                        >
-                                            <div className="p-4 bg-gray-50 border-t border-gray-100">
-                                                <div className="grid grid-cols-2 gap-3">
-                                                    <div className="bg-white p-3 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
-                                                        <span className="text-xs font-bold text-gray-500 uppercase">🗣 Talk</span>
-                                                        <span className="font-mono font-black text-gray-700">{formatDuration(s.counts.talking)}</span>
-                                                    </div>
-                                                    <div className="bg-white p-3 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
-                                                        <span className="text-xs font-bold text-gray-500 uppercase">✋ Hands</span>
-                                                        <span className="font-mono font-black text-gray-700">{s.counts.hand_raised}</span>
-                                                    </div>
-                                                    <div className="bg-white p-3 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
-                                                        <span className="text-xs font-bold text-gray-500 uppercase">👀 Head</span>
-                                                        <span className="font-mono font-black text-gray-700">{formatDuration(s.counts.head_turn)}</span>
-                                                    </div>
-                                                    <div className={`bg-white p-3 rounded-xl border flex justify-between items-center shadow-sm ${s.counts.phone_usage > 0 ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}>
-                                                        <span className={`text-xs font-bold uppercase ${s.counts.phone_usage > 0 ? 'text-red-600' : 'text-gray-500'}`}>📱 Phone</span>
-                                                        <span className={`font-mono font-black ${s.counts.phone_usage > 0 ? 'text-red-600' : 'text-gray-700'}`}>{formatDuration(s.counts.phone_usage)}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+{/* EXPANDED DETAILED STATS - ONLY RENDER WHEN EXPANDED */}
+{isExpanded && (
+    <div className="overflow-hidden transition-all duration-300 ease-in-out">
+        <div className="p-4 bg-gray-50 border-t border-gray-100">
+            <div className="grid grid-cols-2 gap-3">
+                <div className="bg-white p-3 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
+                    <span className="text-xs font-bold text-gray-500 uppercase">🗣 Talk</span>
+                    <span className="font-mono font-black text-gray-700">
+                        {formatDuration(s.counts.talking)}
+                    </span>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
+                    <span className="text-xs font-bold text-gray-500 uppercase">✋ Hands</span>
+                    <span className="font-mono font-black text-gray-700">
+                        {s.counts.hand_raised}
+                    </span>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-gray-200 flex justify-between items-center shadow-sm">
+                    <span className="text-xs font-bold text-gray-500 uppercase">👀 Head</span>
+                    <span className="font-mono font-black text-gray-700">
+                        {formatDuration(s.counts.head_turn)}
+                    </span>
+                </div>
+
+                <div className={`bg-white p-3 rounded-xl border flex justify-between items-center shadow-sm ${
+                    s.counts.phone_usage > 0 ? 'border-red-300 bg-red-50' : 'border-gray-200'
+                }`}>
+                    <span className={`text-xs font-bold uppercase ${
+                        s.counts.phone_usage > 0 ? 'text-red-600' : 'text-gray-500'
+                    }`}>
+                        📱 Phone
+                    </span>
+                    <span className={`font-mono font-black ${
+                        s.counts.phone_usage > 0 ? 'text-red-600' : 'text-gray-700'
+                    }`}>
+                        {formatDuration(s.counts.phone_usage)}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+)}
                                     </div>
                                 );
                             })}
@@ -468,6 +649,9 @@ const startClass = async () => {
                                         <th className="p-5 text-center">Head Turn</th>
                                         <th className="p-5 text-center">Hands</th>
                                         <th className="p-5 text-center text-red-400">Phone</th>
+                                        <th className="p-5 text-center">Present Time</th>
+                                        <th className="p-5 text-center">Attendance %</th>
+                                        <th className="p-5 text-center">Status</th>
                                     </tr>
                                 </thead>
 <tbody className="divide-y divide-gray-100">
@@ -485,6 +669,21 @@ const startClass = async () => {
                                             <td className={`p-5 text-center font-black text-lg ${student.phone_usage > 0 ? 'text-red-500' : 'text-gray-300'}`}>
                                                 {formatDuration(student.phone_usage)}
                                             </td>
+                                            <td className="p-5 text-center font-bold text-gray-600 text-lg">
+    {formatDuration(student.present_duration_seconds)}
+</td>
+
+<td className="p-5 text-center font-black text-gray-700 text-lg">
+    {student.attendance_percentage}%
+</td>
+
+<td className={`p-5 text-center font-black text-lg uppercase ${
+    student.attendance_status === 'present'
+        ? 'text-green-600'
+        : 'text-red-500'
+}`}>
+    {student.attendance_status}
+</td>
                                         </tr>
                                     ))}
                                 </tbody>

@@ -4,33 +4,48 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+
   resolve: {
     alias: {
-      // We keep only the primary alias for your src folder
       '@': path.resolve(__dirname, './src'),
     },
   },
+
   build: {
     target: 'esnext',
     outDir: 'build',
   },
+
   server: {
+    host: '0.0.0.0',
     port: 3000,
-    allowedHosts: true, 
+    strictPort: true,
+    allowedHosts: true,
+
     proxy: {
-      // 1. Proxy API calls to your Python backend
-      // Rewrites /api/status -> localhost:8000/status
+      // Frontend: /api/settings
+      // Backend:  http://127.0.0.1:8000/settings
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''), 
+        ws: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
       },
-      // 2. Proxy Video stream requests
-      // Passes /video/main -> localhost:8000/video/main
+
+      // Keep this only for old frontend code using /video/main directly
+      // New code can also use /api/video/main
       '/video': {
-        target: 'http://localhost:8000',
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
-      }
-    }
+      },
+
+      // Keep this for old websocket code using /ws/detections/main directly
+      // Better new code should use /api/ws/detections/main
+      '/ws': {
+        target: 'ws://127.0.0.1:8000',
+        changeOrigin: true,
+        ws: true,
+      },
+    },
   },
 });

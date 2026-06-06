@@ -20,8 +20,6 @@ export default function Sidebar({ isCollapsed, onLogout }: SidebarProps) {
   const menuItems = [
     { name: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
     { name: 'Attendance', icon: ClipboardCheck, path: '/attendance' },
-    { name: 'Engagement Analytics', icon: BarChart3, path: '/engagement' },
-    { name: 'Alerts', icon: AlertTriangle, path: '/alerts' },
     { name: 'Students List', icon: Users, path: '/students' },
     { name: 'Reports', icon: FileText, path: '/reports' },
     { name: 'Settings', icon: Settings, path: '/settings' },

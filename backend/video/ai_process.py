@@ -4,6 +4,7 @@ from ultralytics import YOLO
 
 from backend.video.state_writer import write_state
 from backend.app.class_control import is_class_active
+from backend.app.services.attendance_tracker import update_student_presence
 from backend.app.services.attention_v8 import compute_attention, BASE_EVENTS
 from backend.app.services.face_recognition import (
     register_all_faces,
@@ -200,6 +201,7 @@ def ai_process(
                     "last_seen": now,
                     "is_present": True,
                 }
+                update_student_presence(name, True, now)
             
         # ---------- 5. CLEANUP OLD LOCAL TRACKS ----------
         for tid in list(last_seen):
@@ -220,6 +222,7 @@ def ai_process(
                             "last_seen": None,
                             "is_present": False,
                         }
+                        update_student_presence(name, False, now)
                 write_state(global_frontend_state)
             
         time.sleep(FRAME_SLEEP)

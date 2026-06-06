@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, DateTime
+from sqlalchemy import Column, Integer, DateTime, Float
 from datetime import datetime
 
 from backend.app.database import Base
@@ -11,3 +11,4 @@ class ClassSession(Base):
 
     start_time = Column(DateTime, default=datetime.utcnow)
     end_time = Column(DateTime, nullable=True)
+    total_duration_seconds = Column(Float, default=0)

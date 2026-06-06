@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
 
@@ -9,24 +9,41 @@ interface LayoutProps {
   toggleDarkMode: () => void;
 }
 
-export default function Layout({ children, onLogout, isDarkMode, toggleDarkMode }: LayoutProps) {
+export default function Layout({
+  children,
+  onLogout,
+  isDarkMode,
+  toggleDarkMode
+}: LayoutProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const toggleSidebar = () => {
     setIsSidebarCollapsed(!isSidebarCollapsed);
   };
 
+  useEffect(() => {
+    const root = document.documentElement;
+
+    if (isDarkMode) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [isDarkMode]);
+
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className={`${isDarkMode ? 'dark' : ''} flex h-screen overflow-hidden bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100`}>
       <Sidebar isCollapsed={isSidebarCollapsed} onLogout={onLogout} />
-      <div className="flex-1 flex flex-col overflow-hidden">
+
+      <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-gray-950">
         <Navbar
           toggleSidebar={toggleSidebar}
           isSidebarCollapsed={isSidebarCollapsed}
           isDarkMode={isDarkMode}
           toggleDarkMode={toggleDarkMode}
         />
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900 p-6">
+
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 p-6 transition-colors duration-300">
           {children}
         </main>
       </div>

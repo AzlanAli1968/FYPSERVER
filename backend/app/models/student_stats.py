@@ -1,5 +1,5 @@
-from sqlalchemy import Column, Integer, ForeignKey
 from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, Float, String, ForeignKey
 
 from backend.app.database import Base
 
@@ -25,3 +25,6 @@ class StudentClassStats(Base):
     head_turn_count = Column(Integer, default=0)
     standing_count = Column(Integer, default=0)
     hand_raised_count = Column(Integer, default=0)
+    present_duration_seconds = Column(Float, default=0)
+    attendance_percentage = Column(Float, default=0)
+    attendance_status = Column(String, default="absent")

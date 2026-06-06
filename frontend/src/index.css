@@ -2362,3 +2362,377 @@ html {
   syntax: "*";
   inherits: false
 }
+
+
+/* =========================================================
+   GLOBAL DARK MODE FIX FOR CUSTOM DASHBOARD SCREENS
+   This fixes Reports, Attendance Monitor, Camera Dashboard,
+   tables, cards, filters, inputs, modals, and tiles.
+========================================================= */
+
+.dark body {
+  background-color: #030712 !important;
+  color: #f9fafb !important;
+}
+
+/* Main white cards */
+.dark .bg-white {
+  background-color: #111827 !important;
+}
+
+.dark .bg-gray-50 {
+  background-color: #1f2937 !important;
+}
+
+.dark .bg-gray-100 {
+  background-color: #374151 !important;
+}
+
+.dark .bg-gray-200 {
+  background-color: #4b5563 !important;
+}
+
+.dark .bg-gray-900 {
+  background-color: #030712 !important;
+}
+
+/* Text colors */
+.dark .text-gray-900 {
+  color: #f9fafb !important;
+}
+
+.dark .text-gray-800 {
+  color: #f3f4f6 !important;
+}
+
+.dark .text-gray-700 {
+  color: #e5e7eb !important;
+}
+
+.dark .text-gray-600 {
+  color: #d1d5db !important;
+}
+
+.dark .text-gray-500 {
+  color: #9ca3af !important;
+}
+
+.dark .text-gray-400 {
+  color: #9ca3af !important;
+}
+
+/* Borders */
+.dark .border-gray-50 {
+  border-color: #374151 !important;
+}
+
+.dark .border-gray-100 {
+  border-color: #374151 !important;
+}
+
+.dark .border-gray-200 {
+  border-color: #4b5563 !important;
+}
+
+.dark .border-gray-300 {
+  border-color: #4b5563 !important;
+}
+
+/* Inputs, selects, search boxes */
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: #1f2937 !important;
+  color: #f9fafb !important;
+  border-color: #4b5563 !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #9ca3af !important;
+}
+
+/* Tables */
+.dark table {
+  color: #f9fafb !important;
+}
+
+.dark thead {
+  background-color: #111827 !important;
+}
+
+.dark tbody tr {
+  border-color: #374151 !important;
+}
+
+.dark tbody tr:hover {
+  background-color: #1f2937 !important;
+}
+
+/* Modals */
+.dark .bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Shadows softer in dark mode */
+.dark .shadow-sm,
+.dark .shadow-md,
+.dark .shadow-lg,
+.dark .shadow-xl,
+.dark .shadow-2xl {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Camera / video panels */
+.dark .bg-gray-900.border-4,
+.dark .bg-black {
+  background-color: #000000 !important;
+}
+
+/* Report badges should keep readable backgrounds */
+.dark .bg-green-100 {
+  background-color: rgba(22, 163, 74, 0.18) !important;
+}
+
+.dark .bg-blue-100 {
+  background-color: rgba(37, 99, 235, 0.18) !important;
+}
+
+.dark .bg-red-100 {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+}
+
+.dark .bg-orange-100 {
+  background-color: rgba(234, 88, 12, 0.18) !important;
+}
+
+.dark .bg-yellow-100 {
+  background-color: rgba(202, 138, 4, 0.18) !important;
+}
+
+.dark .bg-purple-100 {
+  background-color: rgba(147, 51, 234, 0.18) !important;
+}
+
+/* Badge text should stay colored */
+.dark .text-green-700,
+.dark .text-green-600 {
+  color: #4ade80 !important;
+}
+
+.dark .text-blue-700,
+.dark .text-blue-600 {
+  color: #60a5fa !important;
+}
+
+.dark .text-red-700,
+.dark .text-red-600,
+.dark .text-red-500 {
+  color: #f87171 !important;
+}
+
+.dark .text-orange-700,
+.dark .text-orange-600 {
+  color: #fb923c !important;
+}
+
+.dark .text-yellow-700,
+.dark .text-yellow-600 {
+  color: #facc15 !important;
+}
+
+.dark .text-purple-700,
+.dark .text-purple-600 {
+  color: #c084fc !important;
+}
+
+/* White icon/text inside colored buttons must stay white */
+.dark button .text-white,
+.dark .text-white {
+  color: #ffffff !important;
+}
+
+
+/* Dashboard fixed 2-column layout */
+.dashboard-two-col-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.25rem !important;
+  width: 100% !important;
+  align-items: stretch !important;
+}
+
+.dashboard-card-full {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+@media (max-width: 900px) {
+  .dashboard-two-col-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
+/* =========================================================
+   REPORTS PAGE FIXED SUMMARY GRID
+========================================================= */
+
+.reports-main-stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+  width: 100% !important;
+  align-items: stretch !important;
+}
+
+.reports-secondary-stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 1rem !important;
+  width: 100% !important;
+  align-items: stretch !important;
+}
+
+.reports-stat-card {
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (max-width: 1200px) {
+  .reports-main-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .reports-secondary-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .reports-main-stats-grid,
+  .reports-secondary-stats-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =========================================================
+   GLOBAL FRONTEND CARD / CONTAINER POLISH FIX
+   Fixes boxes looking borderless and text touching edges
+   Applies to Dashboard, Reports, Attendance, Students pages
+========================================================= */
+
+/* Main page spacing */
+main {
+  padding: 24px !important;
+}
+
+/* All main cards/containers */
+main .rounded-2xl {
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Give cards breathing room when they do not already have padding */
+main .rounded-2xl.bg-white:not(.overflow-hidden),
+main .rounded-2xl.bg-gray-50:not(.overflow-hidden),
+main .rounded-2xl.bg-gray-100:not(.overflow-hidden) {
+  padding: 20px !important;
+}
+
+/* Fix cards that contain text directly inside */
+main .rounded-2xl > h1,
+main .rounded-2xl > h2,
+main .rounded-2xl > h3,
+main .rounded-2xl > h4,
+main .rounded-2xl > p {
+  margin-left: 0 !important;
+}
+
+/* Tables should keep internal spacing */
+main table th {
+  padding: 16px 20px !important;
+}
+
+main table td {
+  padding: 16px 20px !important;
+}
+
+/* Table containers should not look edge-to-edge */
+main .overflow-x-auto {
+  border-radius: 16px !important;
+}
+
+/* Form controls spacing */
+main input,
+main select,
+main textarea {
+  min-height: 46px !important;
+}
+
+/* Prevent tiny text sticking to top edge */
+main label {
+  margin-bottom: 8px !important;
+  display: block !important;
+}
+
+/* Better row spacing */
+main tbody tr {
+  min-height: 56px !important;
+}
+
+/* Better internal spacing for flex cards */
+main .flex.items-center {
+  min-width: 0 !important;
+}
+
+/* Dashboard / Reports custom grid cards */
+.dashboard-card-full,
+.reports-stat-card {
+  padding: 20px !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Dark mode version */
+.dark main .rounded-2xl {
+  border-color: #374151 !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;
+}
+
+.dark .dashboard-card-full,
+.dark .reports-stat-card {
+  border-color: #374151 !important;
+}
+
+/* Dark cards */
+.dark main .rounded-2xl.bg-white,
+.dark main .rounded-2xl.bg-gray-50,
+.dark main .rounded-2xl.bg-gray-100 {
+  background-color: #111827 !important;
+}
+
+/* Inputs in dark mode */
+.dark main input,
+.dark main select,
+.dark main textarea {
+  background-color: #1f2937 !important;
+  color: #f9fafb !important;
+  border-color: #4b5563 !important;
+}
+
+/* Mobile padding */
+@media (max-width: 768px) {
+  main {
+    padding: 16px !important;
+  }
+
+  main .rounded-2xl.bg-white:not(.overflow-hidden),
+  main .rounded-2xl.bg-gray-50:not(.overflow-hidden),
+  main .rounded-2xl.bg-gray-100:not(.overflow-hidden),
+  .dashboard-card-full,
+  .reports-stat-card {
+    padding: 16px !important;
+  }
+}

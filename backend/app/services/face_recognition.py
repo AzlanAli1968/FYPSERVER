@@ -1,8 +1,12 @@
+
 import os
+os.environ["TF_USE_LEGACY_KERAS"] = "1"
+
+from keras_facenet import FaceNet
+# ... the rest of your imports and code stay the same
 import cv2
 import numpy as np
 import torch
-from keras_facenet import FaceNet
 from ultralytics import YOLO
 
 # =========================================================

@@ -1,32 +1,17 @@
 {
   "Azlan": {
     "current_status": [
-      "hand_raised"
+      "head_turn"
     ],
     "counts": {
-      "talking": 32.550785303115845,
-      "head_turn": 46.466944456100464,
-      "hand_raised": 10,
+      "talking": 11.510746717453003,
+      "head_turn": 100.53447437286377,
+      "hand_raised": 8,
       "phone_usage": 0.0,
-      "hand_state": true,
-      "hand_cooldown_until": 1779460131.163393
-    },
-    "last_seen": 1779460133.1162336,
-    "is_present": true
-  },
-  "Fatima": {
-    "current_status": [
-      "absent"
-    ],
-    "counts": {
-      "talking": 8.054664134979248,
-      "head_turn": 7.556750774383545,
-      "hand_raised": 2,
-      "phone_usage": 2.126502513885498,
       "hand_state": false,
-      "hand_cooldown_until": 1779460047.961574
+      "hand_cooldown_until": 1780678809.8346488
     },
-    "last_seen": null,
-    "is_present": false
+    "last_seen": 1780678809.9029062,
+    "is_present": true
   }
 }
